@@ -5,7 +5,12 @@ function lowerVolume(...soundArgs) {
   for (let sound of soundArgs) sound.volume = 0.3;
 }
 
+const mediaSources = new WeakMap();
+
 export function startGame(song, sounds, effects, ctx, images, trippleImages) {
+  // Browsers create AudioContexts suspended until a user gesture; a suspended
+  // context silences any media element routed through it.
+  if (ctx.state === "suspended") ctx.resume();
   lowerVolume(...sounds);
   effects.classList.add("playing");
 
@@ -20,7 +25,12 @@ export function startGame(song, sounds, effects, ctx, images, trippleImages) {
   let canvasCtx = canvas.getContext("2d");
   let hue, opacity;
 
-  let audioSrc = ctx.createMediaElementSource(song);
+  // An <audio> element can only be wrapped in a source node once.
+  let audioSrc = mediaSources.get(song);
+  if (!audioSrc) {
+    audioSrc = ctx.createMediaElementSource(song);
+    mediaSources.set(song, audioSrc);
+  }
   audioSrc.connect(ctx.destination);
 
   let processor = ctx.createScriptProcessor(1024);

@@ -3,6 +3,7 @@ const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const outputDir = "./dist";
 
 module.exports = {
+  target: "web",
   entry: path.resolve(__dirname, "src", "index.js"), //
   output: {
     path: path.join(__dirname, outputDir),
@@ -15,13 +16,13 @@ module.exports = {
   module: {
     rules: [
       {
-        test: /\.js$/, // if we were using React.js, we would use \.jsx?$/
+        test: /\.js$/,
+        exclude: /node_modules/,
         use: {
           loader: "babel-loader",
           options: {
             presets: ["@babel/preset-env"],
-            plugins: ["@babel/plugin-proposal-optional-chaining"],
-            exclude: /node_modules/
+            plugins: ["@babel/plugin-proposal-optional-chaining"]
           } // if we were using React.js, we would include "react"
         }
       },
@@ -33,8 +34,7 @@ module.exports = {
             options: {
               // you can specify a publicPath here
               // by default it uses publicPath in webpackOptions.output
-              publicPath: "../",
-              hmr: process.env.NODE_ENV === "development"
+              publicPath: "../"
             }
           },
           "css-loader",
@@ -43,18 +43,8 @@ module.exports = {
       },
       {
         test: /\.(png|jpe?g|gif)$/i,
-        use: [
-          {
-            loader: "file-loader",
-            options: {
-              // you can specify a publicPath here
-              // by default it uses publicPath in webpackOptions.output
-              name: "[name].[ext]",
-              outputPath: "images/",
-              publicPath: "images/"
-            }
-          }
-        ]
+        type: "asset/resource",
+        generator: { filename: "images/[name][ext]" }
       },
       {
         test: /\.scss/,
@@ -64,13 +54,12 @@ module.exports = {
             options: {
               // you can specify a publicPath here
               // by default it uses publicPath in webpackOptions.output
-              publicPath: "../",
-              hmr: process.env.NODE_ENV === "development"
+              publicPath: "../"
             }
           },
           "css-loader",
-          "sass-loader",
-          "postcss-loader"
+          "postcss-loader",
+          "sass-loader"
         ]
       }
     ]

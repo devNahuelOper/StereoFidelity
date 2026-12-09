@@ -1,6 +1,5 @@
 @import url(https://fonts.googleapis.com/css?family=Exo+2:200i);
 @import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap");
-@import url("/src/assets/images/mixing.jpg");
 
 @mixin background-image($file) {
   background-image: url("/src/assets/images/#{$file}");

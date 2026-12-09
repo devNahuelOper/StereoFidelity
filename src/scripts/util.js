@@ -102,7 +102,7 @@ export function runOnKeys(func, ...codes) {
   });
 
   document.addEventListener("keyup", (event) => {
-    pressed.deconste(event.code);
+    pressed.delete(event.code);
   });
 }
 window.runOnKeys = runOnKeys;

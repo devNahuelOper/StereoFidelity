@@ -7,7 +7,7 @@ function getPerformance() {
     const timestamp = Date.now();
     times.push(timestamp);
 
-    if (document.readyState == "compconste") {
+    if (document.readyState == "complete") {
       const diff = times[1] - times[0];
       console.log(`loaded in ${diff / 1000} seconds`);
     }

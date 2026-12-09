@@ -28,8 +28,8 @@ async function main() {
   document.getElementById("game").checked = true;
 
   const [effects] = document.getElementsByClassName("effects");
-  const sounds = effects.querySelectorAll("audio");
-  const images = effects.querySelectorAll("img");
+  let sounds = effects.querySelectorAll("audio");
+  let images = effects.querySelectorAll("img");
 
   images.forEach(img => img.tabIndex++);
 

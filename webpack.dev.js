@@ -5,9 +5,9 @@ module.exports = merge(common, {
   mode: "development",
   devtool: "inline-source-map",
   devServer: {
-    contentBase: "./",
-    watchContentBase: true,
-    open: "Google Chrome",
+    static: { directory: "./", watch: true },
+    client: { overlay: false },
+    open: { app: { name: "Google Chrome" } },
     headers: {
       "Access-Control-Allow-Origin": "*",
     },
