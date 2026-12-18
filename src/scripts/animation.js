@@ -89,7 +89,13 @@ export const diagonalTiming = {
 
 
 
-export function scrollSong(elem, iterations = Infinity) {
+const scrollAnimations = new WeakMap();
+
+export function scrollSong(elem, iterations = Infinity, song) {
+  // Replace any earlier scroll (e.g. from a previous play/resume).
+  const previous = scrollAnimations.get(elem);
+  if (previous) previous.cancel();
+
   const padScroll = [
     { paddingLeft: "5%" },
     { paddingLeft: `${Math.round(180 / elem.textContent.length)}%` },
@@ -101,7 +107,15 @@ export function scrollSong(elem, iterations = Infinity) {
     iterations
   };
 
-  return elem.animate(padScroll, padScrollTiming);
+  const animation = elem.animate(padScroll, padScrollTiming);
+  scrollAnimations.set(elem, animation);
+
+  // Stop button: halt the side-to-side motion.
+  if (song) {
+    song.addEventListener("gamestop", () => animation.cancel(), { once: true });
+  }
+
+  return animation;
 }
 
 

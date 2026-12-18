@@ -6,8 +6,51 @@ function lowerVolume(...soundArgs) {
 }
 
 const mediaSources = new WeakMap();
+// One live game per song, so pause/resume reuse it instead of creating a new frame.
+const sessions = new WeakMap();
+// Puts cleared sounds back on the board. Kept after teardown so endGame can
+// call it once it has counted the remaining icons.
+const restorers = new WeakMap();
+
+export function restoreBoard(song) {
+  const restore = restorers.get(song);
+  if (restore) {
+    restorers.delete(song);
+    restore();
+  }
+}
 
 export function startGame(song, sounds, effects, ctx, images, trippleImages) {
+  const existing = sessions.get(song);
+  if (existing) {
+    existing.paused = false;
+    return;
+  }
+  const session = { paused: false, cleared: [] };
+  sessions.set(song, session);
+
+  // Board order at game start, used to put cleared sounds back where they were.
+  const boardOrder = Array.from(effects.children);
+  restorers.set(song, () => {
+    const cleared = new Set(session.cleared);
+    boardOrder.forEach((node, i) => {
+      if (!cleared.has(node) || node.isConnected) return;
+      let prev = null;
+      for (let j = i - 1; j >= 0; j--) {
+        if (boardOrder[j].parentNode === effects) {
+          prev = boardOrder[j];
+          break;
+        }
+      }
+      if (prev) prev.after(node);
+      else effects.prepend(node);
+      if (node.tagName === "IMG") {
+        node.classList.remove("imageMatch", "imageNoMatch");
+      }
+    });
+    session.cleared = [];
+  });
+
   // Browsers create AudioContexts suspended until a user gesture; a suspended
   // context silences any media element routed through it.
   if (ctx.state === "suspended") ctx.resume();
@@ -18,8 +61,9 @@ export function startGame(song, sounds, effects, ctx, images, trippleImages) {
   const pic2 = document.createElement("img");
   const pic3 = document.createElement("img");
 
-  makeFrame(effects, pic1, pic2, pic3);
+  const frame = makeFrame(effects, pic1, pic2, pic3);
   const score = makeScore(effects);
+  score.innerHTML = "Sounds Cleared: 0";
 
   let canvas = createCanvas(effects, 'beforebegin');
   let canvasCtx = canvas.getContext("2d");
@@ -46,7 +90,47 @@ export function startGame(song, sounds, effects, ctx, images, trippleImages) {
 
   let scrolled = false;
 
+  function teardown() {
+    processor.removeEventListener("audioprocess", matchFrame);
+    try {
+      audioSrc.disconnect(analyser);
+    } catch (e) {}
+    analyser.disconnect();
+    processor.disconnect();
+    sessions.delete(song);
+    song.removeEventListener("pause", onPause);
+    song.removeEventListener("ended", onEnded);
+    song.removeEventListener("gamestop", onStop);
+  }
+
+  function onPause() {
+    session.paused = true;
+  }
+
+  function onEnded() {
+    teardown();
+    setTimeout(() => score.remove(), 3000);
+  }
+
+  function onStop() {
+    teardown();
+    frame.remove();
+    canvas.remove();
+    score.remove();
+    effects.classList.remove("playing");
+    images.forEach((image) => {
+      image.onmouseenter = null;
+      image.classList.remove("imageMatch", "imageNoMatch");
+    });
+    restoreBoard(song);
+  }
+
+  song.addEventListener("pause", onPause);
+  song.addEventListener("ended", onEnded);
+  song.addEventListener("gamestop", onStop);
+
   function matchFrame() {
+    if (session.paused) return;
     if (!scrolled) {
       effects.scrollIntoView();
       scrolled = true;
@@ -80,7 +164,9 @@ export function startGame(song, sounds, effects, ctx, images, trippleImages) {
           image.classList.remove("imageMatch");
         }
         image.onmouseenter = function () {
+          if (session.paused) return;
           if (slots.includes(image.src)) {
+            session.cleared.push(image.previousElementSibling, image);
             image.previousElementSibling.remove();
             image.remove();
             // song.playbackRate -= 1.0;
@@ -107,11 +193,6 @@ export function startGame(song, sounds, effects, ctx, images, trippleImages) {
     } catch (e) {
       return;
     }
-
-    song.addEventListener("ended", () => {
-      processor.removeEventListener("audioprocess", matchFrame);
-      setTimeout(() => score.remove(), 3000);
-    });
   }
 }
 
@@ -128,6 +209,8 @@ export function endGame(effects, start, tracks, song) {
   document.getElementById('canvas').remove();
 
   let iconsLeft = effects.querySelectorAll("img").length;
+  // Score is based on what was cleared; now refill the board for the next game.
+  restoreBoard(song);
 
   const end = new Date();
   const diff = (end - start) / 1000;

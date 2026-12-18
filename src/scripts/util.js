@@ -24,6 +24,9 @@ export const timeRemaining = (song) => {
 };
 
 export const displayTime = (song, songTitle) => {
+  // Resuming after a pause reuses the existing time element and listeners.
+  if (songTitle.querySelector("time")) return;
+
   const time = document.createElement("time");
   time.innerHTML = timeRemaining(song);
   songTitle.append(time);
@@ -32,15 +35,24 @@ export const displayTime = (song, songTitle) => {
   song.ontimeupdate = () => {
     time.innerHTML = timeRemaining(song);
   };
-  song.addEventListener("pause", () => {
+
+  const clear = () => {
     time.remove();
     songTitle.classList.remove("songPlaying");
-  });
-  song.addEventListener("ended", () => {
-    time.remove();
-    songTitle.classList.remove("songPlaying");
-  });
+    song.removeEventListener("ended", clear);
+    song.removeEventListener("gamestop", clear);
+  };
+  song.addEventListener("ended", clear);
+  song.addEventListener("gamestop", clear);
 };
+
+// Stops a song, resets it to the start, and tells listeners (game, timer) to clean up.
+export const stopSong = (song) => {
+  song.pause();
+  song.currentTime = 0;
+  song.dispatchEvent(new Event("gamestop"));
+};
+window.stopSong = stopSong;
 
 export const makeFrame = (el, ...pics) => {
   const frame = document.createElement("aside");

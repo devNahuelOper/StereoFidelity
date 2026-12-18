@@ -1,4 +1,4 @@
-import { setAttributes, proxyUrl, displayTime} from "./util";
+import { setAttributes, proxyUrl, displayTime, stopSong } from "./util";
 import { startGame, endGame } from "./game";
 import { scrollSong } from "./animation";
 // import { displayTime } from "./util";
@@ -38,7 +38,7 @@ export function addMoreTracks(tracks) {
       ];
 
       song.addEventListener("play", () => {
-        scrollSong(songTitle, Math.round(song.duration / 20));
+        scrollSong(songTitle, Math.round(song.duration / 20), song);
         displayTime(song, songTitle);
         if (document.getElementById("freestyle").checked) return;
         const start = Date.now();
@@ -77,7 +77,7 @@ export function addMoreTracks(tracks) {
       },
       stop: {
         src: "dist/images/stop-button.png",
-        action: () => (song.currentTime = song.duration),
+        action: () => stopSong(song),
       },
       rewind: {
         src: "dist/images/rewind.png",
